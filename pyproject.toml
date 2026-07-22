@@ -1,0 +1,79 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "crate-economics"
+version = "0.1.0"
+description = "Walk-forward forecasting benchmark for a simulated vinyl resale market. Synthetic data."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Saurabh Singh", email = "singh.saurabh3012@gmail.com" }]
+keywords = ["forecasting", "time-series", "arima", "holt-winters", "backtesting", "vinyl"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Information Analysis",
+]
+
+# numpy/scipy/pandas only. statsmodels is a *test* dependency, not a runtime
+# one: the forecasters are implemented from the recursions in this repo, and
+# statsmodels is used solely as an independent oracle in the test suite.
+dependencies = [
+  "numpy>=1.24",
+  "pandas>=2.1",
+  "scipy>=1.10",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=7.4",
+  "pytest-cov>=4.1",
+  "ruff>=0.5",
+  "statsmodels>=0.14",   # test oracle only
+]
+
+[project.scripts]
+crate-economics = "crate_economics.evaluate:main"
+
+[project.urls]
+Homepage = "https://github.com/saurabhsingh3012/crate-economics"
+Issues = "https://github.com/saurabhsingh3012/crate-economics/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+filterwarnings = [
+  # Fitting hundreds of models at hundreds of origins will hit optimiser
+  # warnings; the backtest records failures explicitly instead.
+  "ignore::RuntimeWarning",
+  "ignore::UserWarning",
+]
+
+[tool.ruff]
+line-length = 96
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM"]
+ignore = [
+  "E741",    # `l` is the standard symbol for the level state in Holt-Winters
+  "B008",
+  "SIM108",  # ternaries are not always clearer than an if/else here
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests deliberately touch private helpers to check the fast paths against the
+# reference implementations, iterate parametrised cases with unused loop
+# variables, and zip equal-length oracle outputs where strict= adds noise.
+"tests/*" = ["E501", "B007", "B905"]

@@ -36,21 +36,44 @@ def test_fit_loglog_degenerate_input() -> None:
 
 
 def test_price_observation_want_have_ratio() -> None:
-    o = PriceObservation(release_id=1, title="X", artist="Y", year=2007,
-                         lowest_price=75.0, num_for_sale=17, have=100, want=40)
+    o = PriceObservation(
+        release_id=1,
+        title="X",
+        artist="Y",
+        year=2007,
+        lowest_price=75.0,
+        num_for_sale=17,
+        have=100,
+        want=40,
+    )
     assert math.isclose(o.want_have_ratio, 0.4)
 
 
 def test_price_observation_ratio_none_when_no_owners() -> None:
-    o = PriceObservation(release_id=1, title="X", artist="Y", year=None,
-                         lowest_price=None, num_for_sale=None, have=0, want=5)
+    o = PriceObservation(
+        release_id=1,
+        title="X",
+        artist="Y",
+        year=None,
+        lowest_price=None,
+        num_for_sale=None,
+        have=0,
+        want=5,
+    )
     assert o.want_have_ratio is None
 
 
 def test_price_observation_as_row_roundtrips_fields() -> None:
-    o = PriceObservation(release_id=42, title="Kind of Blue", artist="Miles Davis",
-                         year=1959, lowest_price=22.73, num_for_sale=9,
-                         have=2349, want=1867)
+    o = PriceObservation(
+        release_id=42,
+        title="Kind of Blue",
+        artist="Miles Davis",
+        year=1959,
+        lowest_price=22.73,
+        num_for_sale=9,
+        have=2349,
+        want=1867,
+    )
     row = o.as_row()
     assert row["release_id"] == 42
     assert row["lowest_price"] == 22.73

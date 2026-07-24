@@ -40,10 +40,10 @@ class PriceObservation:
     title: str
     artist: str
     year: int | None
-    lowest_price: float | None   # marketplace lowest, USD
-    num_for_sale: int | None     # current listings (liquidity)
-    have: int | None             # owners (scarcity proxy: fewer = rarer)
-    want: int | None             # wanters (demand)
+    lowest_price: float | None  # marketplace lowest, USD
+    num_for_sale: int | None  # current listings (liquidity)
+    have: int | None  # owners (scarcity proxy: fewer = rarer)
+    want: int | None  # wanters (demand)
 
     @property
     def want_have_ratio(self) -> float | None:
@@ -53,17 +53,26 @@ class PriceObservation:
 
     def as_row(self) -> dict:
         return {
-            "release_id": self.release_id, "title": self.title,
-            "artist": self.artist, "year": self.year,
-            "lowest_price": self.lowest_price, "num_for_sale": self.num_for_sale,
-            "have": self.have, "want": self.want,
+            "release_id": self.release_id,
+            "title": self.title,
+            "artist": self.artist,
+            "year": self.year,
+            "lowest_price": self.lowest_price,
+            "num_for_sale": self.num_for_sale,
+            "have": self.have,
+            "want": self.want,
             "want_have_ratio": self.want_have_ratio,
         }
 
 
 class DiscogsPrices:
-    def __init__(self, consumer_key: str, consumer_secret: str,
-                 user_agent: str, min_interval: float = 1.05) -> None:
+    def __init__(
+        self,
+        consumer_key: str,
+        consumer_secret: str,
+        user_agent: str,
+        min_interval: float = 1.05,
+    ) -> None:
         self._auth = {"key": consumer_key, "secret": consumer_secret}
         self._ua = user_agent
         self._min_interval = min_interval
@@ -93,8 +102,7 @@ class DiscogsPrices:
         raise RuntimeError(f"GET {path} failed")
 
     def find_release_id(self, query: str) -> int | None:
-        data = self._get("/database/search",
-                         {"q": query, "type": "release", "per_page": 1})
+        data = self._get("/database/search", {"q": query, "type": "release", "per_page": 1})
         results = data.get("results", [])
         return results[0]["id"] if results else None
 

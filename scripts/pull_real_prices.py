@@ -33,19 +33,36 @@ DATA = ROOT / "data"
 # A basket spanning the scarcity range: ubiquitous reissues through scarcer
 # titles. Deliberately diverse so real price-vs-scarcity has range to fit.
 BASKET = [
-    "Radiohead In Rainbows", "Pink Floyd Dark Side of the Moon",
-    "Miles Davis Kind of Blue", "Fleetwood Mac Rumours",
-    "Daft Punk Discovery", "Bjork Homogenic", "Nirvana Nevermind",
-    "The Velvet Underground Nico", "Radiohead OK Computer",
-    "Kendrick Lamar To Pimp a Butterfly", "Amy Winehouse Back to Black",
-    "Bon Iver For Emma Forever Ago", "Michael Jackson Thriller",
-    "The Beatles Abbey Road", "Led Zeppelin IV", "David Bowie Low",
-    "Joy Division Unknown Pleasures", "Aphex Twin Selected Ambient Works",
-    "My Bloody Valentine Loveless", "Boards of Canada Music Has the Right",
-    "Portishead Dummy", "Massive Attack Mezzanine", "Talking Heads Remain in Light",
-    "Stevie Wonder Songs in the Key of Life", "John Coltrane A Love Supreme",
-    "Sufjan Stevens Illinois", "Frank Ocean Blonde", "Tame Impala Currents",
-    "Burial Untrue", "Four Tet Rounds",
+    "Radiohead In Rainbows",
+    "Pink Floyd Dark Side of the Moon",
+    "Miles Davis Kind of Blue",
+    "Fleetwood Mac Rumours",
+    "Daft Punk Discovery",
+    "Bjork Homogenic",
+    "Nirvana Nevermind",
+    "The Velvet Underground Nico",
+    "Radiohead OK Computer",
+    "Kendrick Lamar To Pimp a Butterfly",
+    "Amy Winehouse Back to Black",
+    "Bon Iver For Emma Forever Ago",
+    "Michael Jackson Thriller",
+    "The Beatles Abbey Road",
+    "Led Zeppelin IV",
+    "David Bowie Low",
+    "Joy Division Unknown Pleasures",
+    "Aphex Twin Selected Ambient Works",
+    "My Bloody Valentine Loveless",
+    "Boards of Canada Music Has the Right",
+    "Portishead Dummy",
+    "Massive Attack Mezzanine",
+    "Talking Heads Remain in Light",
+    "Stevie Wonder Songs in the Key of Life",
+    "John Coltrane A Love Supreme",
+    "Sufjan Stevens Illinois",
+    "Frank Ocean Blonde",
+    "Tame Impala Currents",
+    "Burial Untrue",
+    "Four Tet Rounds",
 ]
 
 
@@ -59,8 +76,6 @@ def _load_dotenv() -> None:
                 os.environ.setdefault(k.strip(), v.strip())
 
 
-
-
 def main() -> int:
     _load_dotenv()
     key = os.environ.get("DISCOGS_CONSUMER_KEY")
@@ -69,12 +84,10 @@ def main() -> int:
         print("Set DISCOGS_CONSUMER_KEY / DISCOGS_CONSUMER_SECRET (see .env.example).")
         return 1
 
-    client = DiscogsPrices(key, secret,
-                           "crate-economics/0.1 (github.com/saurabhsingh3012)")
+    client = DiscogsPrices(key, secret, "crate-economics/0.1 (github.com/saurabhsingh3012)")
     DATA.mkdir(exist_ok=True)
 
-    print(f"Pulling real Discogs prices for {len(BASKET)} releases "
-          "(rate-limited, ~1-2 min)...")
+    print(f"Pulling real Discogs prices for {len(BASKET)} releases (rate-limited, ~1-2 min)...")
     obs = []
     for q in BASKET:
         try:
@@ -84,8 +97,10 @@ def main() -> int:
                 continue
             o = client.observe(rid)
             obs.append(o)
-            print(f"  [ok] {o.artist[:20]:<20} {o.title[:28]:<29} "
-                  f"${o.lowest_price} have={o.have} want={o.want}")
+            print(
+                f"  [ok] {o.artist[:20]:<20} {o.title[:28]:<29} "
+                f"${o.lowest_price} have={o.have} want={o.want}"
+            )
         except Exception as e:  # noqa: BLE001
             print(f"  [err] {q}: {str(e)[:50]}")
 
@@ -105,9 +120,11 @@ def main() -> int:
         log_have = [math.log10(o.have) for o in usable]
         log_price = [math.log10(o.lowest_price) for o in usable]
         intercept, slope, r = fit_loglog(log_have, log_price)
-        print(f"  real price range                   "
-              f"${min(prices):.2f} - ${max(prices):.2f} "
-              f"({max(prices)/min(prices):.1f}x spread)")
+        print(
+            f"  real price range                   "
+            f"${min(prices):.2f} - ${max(prices):.2f} "
+            f"({max(prices) / min(prices):.1f}x spread)"
+        )
         print(f"  fit: log10(price) = {intercept:.2f} + ({slope:.2f}) * log10(owners)")
         print(f"  scarcity slope (real)              {slope:+.3f}")
         print(f"  correlation r                      {r:+.3f}")
@@ -118,9 +135,19 @@ def main() -> int:
         print("\n  NOTE: this is a cross-section at one moment. Real *forecasting*")
         print("  needs history -- re-run weekly (cron) to accumulate it in")
         print("  data/price_snapshots.jsonl.")
-        (DATA / "calibration.json").write_text(json.dumps(
-            {"n": len(usable), "intercept": intercept, "slope": slope, "r": r,
-             "price_min": min(prices), "price_max": max(prices)}, indent=2))
+        (DATA / "calibration.json").write_text(
+            json.dumps(
+                {
+                    "n": len(usable),
+                    "intercept": intercept,
+                    "slope": slope,
+                    "r": r,
+                    "price_min": min(prices),
+                    "price_max": max(prices),
+                },
+                indent=2,
+            )
+        )
     else:
         print("  too few usable observations to fit -- try a larger basket")
     return 0

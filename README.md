@@ -235,6 +235,46 @@ optimistic by construction.
 
 ---
 
+## Real data — a reality check on the simulator's core assumption
+
+The simulator's central claim is that **price scales with scarcity**:
+`log10(price) = 4.05 − 0.55·log10(quantity)`. That slope of 0.55 was a judgement
+call. `scripts/pull_real_prices.py` pulls **live Discogs data** — real marketplace
+prices plus owner counts as a scarcity proxy — and fits the same relationship on
+reality.
+
+**Measured on 30 real releases** (Radiohead to Coltrane to Burial; prices
+$5.29–$80.54, a 15× spread):
+
+```
+fit:  log10(price) = 1.91 + (-0.12)·log10(owners)
+real scarcity slope   -0.124        (simulator assumes ~ -0.55)
+correlation r         -0.165
+```
+
+**This is a genuine finding, and it corrects the model.** The *direction* holds —
+rarer records (fewer owners) do cost more — which validates the simulator's
+qualitative structure. But the *magnitude is far weaker* than assumed (−0.12 vs
+−0.55) and the correlation is weak (r ≈ −0.17). In other words, **the simulator
+overstates how cleanly scarcity drives price.** In the real market, owner count
+explains only a sliver of the price variation; desirability, hype, and genre —
+the simulator's small "noise" term — dominate far more than modelled.
+
+Two honest caveats on the finding itself: (1) `owners` conflates *popularity* with
+*scarcity* (Frank Ocean's *Blonde* has 34k owners and still costs $68), so it's an
+imperfect proxy — pressing quantity would be cleaner; (2) this is a single
+cross-section. But the headline stands: **real price-vs-scarcity is noisier and
+flatter than the simulator assumes, and the scarcity coefficient should be
+recalibrated down.**
+
+The same script is the **ingestion entry point** for real forecasting: each run
+appends a snapshot to `data/price_snapshots.jsonl`, so running it weekly (cron)
+accumulates the real price history the forecasting models currently only see in
+simulation. Reproduce with `python scripts/pull_real_prices.py` (needs Discogs
+credentials in `.env`). *Real market data — not synthetic.*
+
+---
+
 ## Install and run
 
 ```bash
@@ -281,18 +321,25 @@ ruff check src tests
 
 ## Reproducing the numbers
 
-The results below come from:
+The results above come from:
 
 ```bash
-python -m crate_economics.evaluate --jobs 8 --sweep
+python -m crate_economics.evaluate --releases 40 --weeks 260 --step 6 \
+    --seed 20240517 --jobs 8 --sweep
 ```
 
-on the default synthetic panel (120 releases × 260 weeks, seed 20240517), Python
-3.10, numpy 1.26 / pandas 2.2 / scipy 1.15. The full captured console output is
-in [`results/evaluation.txt`](results/evaluation.txt) — the tables in this
-README are pasted from that file, not typed by hand. The run is deterministic
-under the seed; CI re-runs the `--quick` profile on every commit to prove the
-entry point still produces a table.
+on a synthetic panel of 40 releases × 260 weeks (seed 20240517), Python 3.10,
+numpy 1.26 / pandas 2.2 / scipy 1.15. The full captured console output is in
+[`results/evaluation.txt`](results/evaluation.txt) — the tables in this README
+are pasted from that file, not typed by hand.
+
+The run is deterministic under the seed. The default profile
+(`python -m crate_economics.evaluate`) uses a larger 120-release panel with
+`step=4`; the smaller panel above was used for the published tables so the whole
+walk-forward benchmark — every model refit at every origin — finishes in a few
+minutes on one machine. Nothing about the methodology changes with panel size.
+CI re-runs the `--quick` profile on every commit to prove the entry point still
+produces a table.
 
 ---
 

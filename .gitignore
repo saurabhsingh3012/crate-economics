@@ -31,3 +31,6 @@ results/*.parquet
 .idea/
 .vscode/
 *.zip:Zone.Identifier
+
+.env
+data/

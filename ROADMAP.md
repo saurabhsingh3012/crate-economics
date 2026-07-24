@@ -28,6 +28,19 @@ with the limitations that would matter in review.
 
 ---
 
+## Real data (started)
+
+- [x] Discogs price client (`src/crate_economics/discogs.py`) — real prices, owner
+      counts (scarcity), have/want (demand), rate-limited
+- [x] Real cross-section pulled (30 releases): **the simulator's scarcity->price
+      slope of ~-0.55 is too strong** — real slope -0.12, r -0.17. Direction holds,
+      magnitude and tightness do not. Recalibrate the scarcity coefficient down.
+- [x] `scripts/pull_real_prices.py` doubles as the weekly ingestion poller
+      (appends to `data/price_snapshots.jsonl`)
+- [x] Tests for the fit + observation mapper (network-free)
+
+## Next
+
 ## Tier 1 — the gap that changes what the numbers mean
 
 ### 1. Replace the simulator with real transaction data

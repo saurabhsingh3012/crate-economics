@@ -1,14 +1,15 @@
 # Roadmap
 
-> **The results in this repo are measured on a synthetic market simulator, not
-> on real vinyl sales.** No Discogs, eBay, or Popsike data is used anywhere.
-> Everything below is written with that firmly in mind: the single biggest item
-> on this roadmap is replacing the simulator with real data, and until that is
-> done every accuracy number describes the *simulator*, not the market.
+The forecasting accuracy numbers in this repo are measured on a synthetic market
+simulator, not on real vinyl sales. A live Discogs pull already tests the
+simulator's central assumption against reality (see below), and the single
+biggest remaining item is connecting the full forecasting harness to that real
+feed. Until that lands, every accuracy number describes the *simulator*, not the
+market.
 
-This document is deliberately candid about what is not done and what is known to
-be weak. A roadmap that only lists nice-to-haves is marketing; this one leads
-with the limitations that would matter in review.
+This document is candid about what is not done and what is known to be weak. A
+roadmap that only lists nice-to-haves is marketing; this one leads with the
+limitations that would matter in review.
 
 ---
 
@@ -24,16 +25,16 @@ with the limitations that would matter in review.
 | Metrics (MAE/RMSE/MAPE/sMAPE/MASE) | done, checked against hand arithmetic |
 | Change-point detection + scoring vs ground truth | done, recall-oriented (see below) |
 | Evaluation entry point + comparison tables | done, run in CI on every commit |
-| **Real data ingestion** | **not started — the headline gap** |
+| **Real data ingestion** | **started: reality check done; forecasting still on the simulator** |
 
 ---
 
 ## Real data (started)
 
-- [x] Discogs price client (`src/crate_economics/discogs.py`) — real prices, owner
+- [x] Discogs price client (`src/crate_economics/discogs.py`): real prices, owner
       counts (scarcity), have/want (demand), rate-limited
-- [x] Real cross-section pulled (30 releases): **the simulator's scarcity->price
-      slope of ~-0.55 is too strong** — real slope -0.12, r -0.17. Direction holds,
+- [x] Real cross-section pulled (30 releases): the simulator's scarcity-to-price
+      slope of ~-0.55 is too strong. Real slope -0.12, r -0.17. Direction holds,
       magnitude and tightness do not. Recalibrate the scarcity coefficient down.
 - [x] `scripts/pull_real_prices.py` doubles as the weekly ingestion poller
       (appends to `data/price_snapshots.jsonl`)
@@ -41,7 +42,7 @@ with the limitations that would matter in review.
 
 ## Next
 
-## Tier 1 — the gap that changes what the numbers mean
+## Tier 1: the gap that changes what the numbers mean
 
 ### 1. Replace the simulator with real transaction data
 
@@ -52,17 +53,17 @@ build environment was purely network access, not design.
 
 What this unlocks, and what it will cost:
 
-- **The results become claims about the market**, not about a model I wrote.
-  That is the entire point.
-- **The oracle floor and the ground-truth change-point labels disappear.** They
+- The results become claims about the market, not about a model I wrote. That is
+  the whole reason for doing it.
+- The oracle floor and the ground-truth change-point labels disappear. They
   exist only because the simulator knows its own latent price and repress dates.
   On real data, detector evaluation needs hand-labelled repressings (Discogs
   actually records reissue dates in the release history, which is a promising
   weak label) and the "oracle" is simply gone.
-- **New dynamics will appear that no model here has seen**: bootlegs,
-  counterfeit pressings, condition-grade inflation by sellers, marketplace fee
-  changes, cross-listing between platforms. The simulator results are best read
-  as a *lower bound* on how hard the real problem is.
+- New dynamics will appear that no model here has seen: bootlegs, counterfeit
+  pressings, condition-grade inflation by sellers, marketplace fee changes,
+  cross-listing between platforms. The simulator results are best read as a
+  *lower bound* on how hard the real problem is.
 
 Until this is done, read every table in the README as "on the simulator".
 
@@ -76,13 +77,13 @@ data-source-agnostic.
 
 ---
 
-## Tier 2 — known weaknesses in what exists
+## Tier 2: known weaknesses in what exists
 
 ### 3. Seasonal Holt-Winters at m=52 is over-parameterised
 
 52 seasonal states estimated from a 156-week window is roughly three
 observations per state. The results table already shows the seasonal variant is
-not reliably better than the non-seasonal damped one — that is the
+not reliably better than the non-seasonal damped one, which is the
 over-parameterisation showing up, reported rather than hidden. The standard fix
 is a small number of **Fourier harmonics** (say 3–4 sine/cosine pairs) instead
 of full weekly dummies, which captures the annual shape with ~8 parameters
@@ -93,8 +94,8 @@ instead of 52. This is the highest-value modelling change in the repo.
 CSS conditions on the first `p` observations and treats the first `q` errors as
 zero. It is fast enough to refit thousands of times in a backtest, which is why
 it was chosen, but it carries a small bias that is worst on short windows and
-near-unit-root series — exactly this data. Exact MLE via a Kalman filter would
-remove the bias at 5–20x the cost. The right move is to implement the
+near-unit-root series, which is exactly this data. Exact MLE via a Kalman filter
+would remove the bias at 5–20x the cost. The right move is to implement the
 state-space form and measure whether the bias actually changes the model
 ranking; my expectation is that it does not, but that is a claim to test, not
 assume.
@@ -113,8 +114,8 @@ is near-unit-root (AR φ = 0.97 here). Two fixes worth trying:
 - Compare against a random-walk null by permutation rather than a Gaussian-iid
   null.
 
-Framed honestly, today's detector is a **screen** — it narrows 260 weeks to a
-handful of candidates a human would confirm — not a finished classifier.
+For now the detector is a screen: it narrows 260 weeks to a handful of
+candidates a human would confirm, not a finished classifier.
 
 ### 6. The detector's default threshold was tuned on the same data it is scored on
 
@@ -124,7 +125,7 @@ construction. On real data the threshold has to be set on a held-out period, and
 the sweep in the evaluation output (`--sweep`) is there to make the sensitivity
 visible rather than buried.
 
-### 7. Point forecasts only — no intervals
+### 7. Point forecasts only, no intervals
 
 Every model emits a point forecast. For a collector deciding whether to buy, a
 **prediction interval** is more useful than a point ("likely $180–$260" beats
@@ -136,7 +137,7 @@ another point-forecast model.
 
 ---
 
-## Tier 3 — extensions once real data exists
+## Tier 3: extensions once real data exists
 
 ### 8. Cross-sectional / hierarchical structure
 
